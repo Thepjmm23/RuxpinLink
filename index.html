@@ -12,7 +12,7 @@
             font-family: 'Inter', sans-serif;
             background-color: #121212;
             color: #e0e0e0;
-            overscroll-behavior-y: none; /* Prevents pull-to-refresh on mobile */
+            overscroll-behavior-y: none;
         }
         .slider-custom {
             -webkit-appearance: none;
@@ -45,7 +45,6 @@
             border-radius: 0.5rem;
             border: 1px solid #333;
         }
-        /* Custom message box to replace alerts */
         #messageBox {
             transition: opacity 0.3s ease;
         }
@@ -61,9 +60,27 @@
 
     <!-- Instruction Panel -->
     <div class="w-full max-w-md bg-blue-900 bg-opacity-30 border border-blue-800 rounded-xl p-4 mb-6 shadow-lg">
-        <h2 class="text-sm font-bold text-blue-300 mb-2"><i class="fa-solid fa-circle-info mr-1"></i> IPHONE BLUETOOTH FIX</h2>
+        <h2 class="text-sm font-bold text-blue-300 mb-2"><i class="fa-solid fa-circle-info mr-1"></i> BLUETOOTH & AUX SETUP</h2>
         <p class="text-xs text-blue-100 leading-relaxed">
-            To stop stuttering, turn your physical phone volume to <b>MAX (100%)</b>. Then, use the <b>Story Volume</b> slider below to lower the voice. This ensures the data track remains at full strength for the servos while the audio is quiet.
+            Turn your physical device volume to <b>MAX (100%)</b>, then use the <b>Story Volume</b> slider below to lower the voice. This keeps the movement data track at full strength. If using Bluetooth, enable the <b>BT Compression Shield</b> settings below.
+        </p>
+    </div>
+
+    <!-- Output Device Selector Card -->
+    <div class="w-full max-w-md bg-gray-900 border border-gray-700 rounded-2xl shadow-xl p-4 mb-6">
+        <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">
+                <i class="fa-solid fa-headphones mr-1 text-blue-400"></i> Audio Output Device
+            </span>
+            <button id="btn-refresh-devices" class="text-xs bg-gray-800 hover:bg-gray-700 text-blue-400 px-2.5 py-1 rounded-lg border border-gray-700 transition">
+                <i class="fa-solid fa-rotate mr-1"></i>Scan Devices
+            </button>
+        </div>
+        <select id="output-device" class="w-full bg-gray-800 border border-gray-600 text-gray-200 text-sm rounded-xl p-2.5 focus:ring-blue-500 focus:border-blue-500 outline-none">
+            <option value="">System Default Output</option>
+        </select>
+        <p id="device-status" class="text-[11px] text-gray-500 mt-2">
+            Click "Scan Devices" to list specific Bluetooth adapters or headphone jacks.
         </p>
     </div>
 
@@ -74,9 +91,8 @@
         <label class="flex flex-col items-center justify-center w-full h-24 border-2 border-gray-600 border-dashed rounded-xl cursor-pointer hover:bg-gray-800 transition mb-4">
             <div class="flex flex-col items-center justify-center pt-5 pb-6" id="drop-zone">
                 <i class="fa-solid fa-file-audio text-2xl text-gray-400 mb-2" id="file-icon"></i>
-                <p class="text-sm text-gray-300 font-semibold" id="file-name">Tap to Load Stereo Tape (MP3/WAV)</p>
+                <p class="text-sm text-gray-300 font-semibold text-center px-2" id="file-name">Tap to Load Stereo Tape (MP3/WAV)</p>
             </div>
-            <!-- FIXED FOR iOS: Explicitly added .wav, .mp3, .m4a, .flac to force the Files app to un-grey them -->
             <input type="file" id="audio-file" class="hidden" accept="audio/*,.wav,.mp3,.m4a,.flac,audio/wav,audio/mpeg" />
         </label>
 
@@ -124,7 +140,58 @@
                 <input type="range" id="vol-data" class="slider-custom" value="100" min="0" max="150">
             </div>
         </div>
+    </div>
 
+    <!-- Bluetooth Compression Shield -->
+    <div class="w-full max-w-md bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl p-5 mb-6">
+        <h3 class="text-sm font-bold text-blue-400 mb-4 uppercase tracking-wider">
+            <i class="fa-brands fa-bluetooth-b mr-1"></i> BT Compression Shield
+        </h3>
+
+        <!-- PPM Pulse Sharpener -->
+        <div class="flex items-center justify-between mb-3">
+            <span class="text-sm text-gray-200">PPM Pulse Sharpener<br><span class="text-xs text-gray-500">Re-squares pulses smeared by BT codecs</span></span>
+            <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                <input type="checkbox" id="sharpener-toggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer z-10 transition-transform duration-200 ease-in-out border-gray-400 top-0 left-0"/>
+                <label for="sharpener-toggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-600 cursor-pointer transition-colors duration-200 ease-in-out"></label>
+            </div>
+        </div>
+
+        <!-- Sharpener Drive Slider -->
+        <div id="sharpener-drive-box" class="mb-4 pl-2 border-l-2 border-gray-700 opacity-50 pointer-events-none transition">
+            <div class="flex justify-between text-xs mb-1">
+                <span class="text-gray-400">Pulse Sharpness Drive</span>
+                <span id="sharpener-val" class="text-green-400 font-mono">25%</span>
+            </div>
+            <input type="range" id="sharpener-drive" class="slider-custom" value="25" min="5" max="100">
+        </div>
+
+        <!-- Data Bandpass Filter -->
+        <div class="flex items-center justify-between mb-4">
+            <span class="text-sm text-gray-200">Data Bandpass (150Hz–8kHz)<br><span class="text-xs text-gray-500">Cuts rumble & hiss that waste BT bitrate</span></span>
+            <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                <input type="checkbox" id="bandpass-toggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer z-10 transition-transform duration-200 ease-in-out border-gray-400 top-0 left-0"/>
+                <label for="bandpass-toggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-600 cursor-pointer transition-colors duration-200 ease-in-out"></label>
+            </div>
+        </div>
+
+        <!-- Anti-Clip Limiter -->
+        <div class="flex items-center justify-between mb-4">
+            <span class="text-sm text-gray-200">Data Anti-Clip Limiter<br><span class="text-xs text-gray-500">Prevents distortion when Data > 100%</span></span>
+            <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                <input type="checkbox" id="limiter-toggle" checked class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer z-10 transition-transform duration-200 ease-in-out border-gray-400 top-0 left-0"/>
+                <label for="limiter-toggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-600 cursor-pointer transition-colors duration-200 ease-in-out"></label>
+            </div>
+        </div>
+
+        <!-- Story Bandwidth Saver -->
+        <div class="flex items-center justify-between">
+            <span class="text-sm text-gray-200">Story Bitrate Saver (7kHz Cut)<br><span class="text-xs text-gray-500">Frees BT bandwidth for the motor track</span></span>
+            <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                <input type="checkbox" id="story-cut-toggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer z-10 transition-transform duration-200 ease-in-out border-gray-400 top-0 left-0"/>
+                <label for="story-cut-toggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-600 cursor-pointer transition-colors duration-200 ease-in-out"></label>
+            </div>
+        </div>
     </div>
 
     <!-- Advanced Settings & Oscilloscope -->
@@ -135,25 +202,25 @@
         <div class="flex items-center justify-between mb-4">
             <span class="text-sm text-gray-200">Invert Right Channel Phase<br><span class="text-xs text-gray-500">Fixes stuttering on cheap BT adapters</span></span>
             <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
-                <input type="checkbox" name="toggle" id="phase-toggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer z-10 transition-transform duration-200 ease-in-out border-gray-400 top-0 left-0"/>
+                <input type="checkbox" id="phase-toggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer z-10 transition-transform duration-200 ease-in-out border-gray-400 top-0 left-0"/>
                 <label for="phase-toggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-600 cursor-pointer transition-colors duration-200 ease-in-out"></label>
             </div>
         </div>
 
         <div class="flex items-center justify-between mb-4">
-            <span class="text-sm text-gray-200">Swap Audio Channels<br><span class="text-xs text-gray-500">If tape was ripped backwards</span></span>
+            <span class="text-sm text-gray-200">Swap Audio Channels<br><span class="text-xs text-gray-500">If tape was ripped backwards or wired swapped</span></span>
             <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
-                <input type="checkbox" name="toggle" id="swap-toggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer z-10 transition-transform duration-200 ease-in-out border-gray-400 top-0 left-0"/>
+                <input type="checkbox" id="swap-toggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer z-10 transition-transform duration-200 ease-in-out border-gray-400 top-0 left-0"/>
                 <label for="swap-toggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-600 cursor-pointer transition-colors duration-200 ease-in-out"></label>
             </div>
         </div>
 
         <!-- Oscilloscope -->
-        <span class="text-xs font-semibold text-gray-400 block mb-1">Right Channel PPM Oscilloscope</span>
+        <span class="text-xs font-semibold text-gray-400 block mb-1">Right Channel PPM Oscilloscope (Post-Processing)</span>
         <canvas id="oscilloscope"></canvas>
     </div>
 
-    <!-- Custom UI Message Box (Replaces Alert) -->
+    <!-- Custom UI Message Box -->
     <div id="messageBox" class="fixed inset-0 flex items-center justify-center z-50 pointer-events-none opacity-0">
         <div class="absolute inset-0 bg-black bg-opacity-50"></div>
         <div class="bg-gray-800 border border-gray-600 rounded-xl p-6 shadow-2xl z-10 max-w-xs text-center transform scale-95 transition-transform" id="messageBoxContent">
@@ -173,11 +240,9 @@
             document.getElementById('messageText').innerText = text;
             
             const icon = document.getElementById('messageIcon');
-            if (isError) {
-                icon.className = "fa-solid fa-circle-xmark text-4xl text-red-500 mb-4";
-            } else {
-                icon.className = "fa-solid fa-circle-check text-4xl text-green-500 mb-4";
-            }
+            icon.className = isError
+                ? "fa-solid fa-circle-xmark text-4xl text-red-500 mb-4"
+                : "fa-solid fa-circle-check text-4xl text-green-500 mb-4";
 
             box.classList.remove('opacity-0', 'pointer-events-none');
             boxContent.classList.remove('scale-95');
@@ -199,10 +264,16 @@
         let splitter;
         let merger;
         let storyGain;
+        let storyLowpass;
         let dataGain;
+        let dataHighpass;
+        let dataLowpass;
+        let dataSharpener;
+        let dataLimiter;
         let phaseInverter;
         let analyser;
         let animationId;
+        let selectedSinkId = "";
         
         let isPlaying = false;
         let isLooping = false;
@@ -227,6 +298,18 @@
         const timeTotal = document.getElementById('time-total');
         const controlsDiv = document.getElementById('transport-controls');
         const progressDiv = document.getElementById('progress-container');
+
+        // New UI Elements (Devices & BT Shield)
+        const deviceSelect = document.getElementById('output-device');
+        const btnRefreshDevices = document.getElementById('btn-refresh-devices');
+        const deviceStatus = document.getElementById('device-status');
+        const chkSharpener = document.getElementById('sharpener-toggle');
+        const sliderSharpener = document.getElementById('sharpener-drive');
+        const valSharpener = document.getElementById('sharpener-val');
+        const sharpenerBox = document.getElementById('sharpener-drive-box');
+        const chkBandpass = document.getElementById('bandpass-toggle');
+        const chkLimiter = document.getElementById('limiter-toggle');
+        const chkStoryCut = document.getElementById('story-cut-toggle');
         
         // Canvas Setup
         const canvas = document.getElementById('oscilloscope');
@@ -239,13 +322,96 @@
         window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
 
+        // --- Output Device Selection ---
+        async function populateOutputDevices(requestPermission = false) {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+                deviceStatus.innerText = "Browser does not support listing audio outputs. Use system settings.";
+                return;
+            }
+
+            try {
+                // Request brief mic permission to unlock device labels if needed
+                if (requestPermission) {
+                    try {
+                        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                        stream.getTracks().forEach(track => track.stop());
+                    } catch (permErr) {
+                        // User denied or no mic; still try enumerating
+                    }
+                }
+
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const outputs = devices.filter(d => d.kind === 'audiooutput');
+
+                deviceSelect.innerHTML = '<option value="">System Default Output</option>';
+                outputs.forEach((device, idx) => {
+                    if (device.deviceId === 'default') return;
+                    const opt = document.createElement('option');
+                    opt.value = device.deviceId;
+                    opt.text = device.label || `Audio Output ${idx + 1}`;
+                    if (device.deviceId === selectedSinkId) opt.selected = true;
+                    deviceSelect.appendChild(opt);
+                });
+
+                const supportsSink = typeof AudioContext.prototype.setSinkId === 'function';
+                if (!supportsSink) {
+                    deviceStatus.innerText = "Note: Safari/iOS requires switching audio output via Control Center.";
+                    deviceSelect.disabled = true;
+                } else if (outputs.length === 0) {
+                    deviceStatus.innerText = "No extra output devices found. Click Scan Devices to refresh.";
+                } else {
+                    deviceStatus.innerText = `Found ${outputs.length} output device(s).`;
+                }
+            } catch (err) {
+                deviceStatus.innerText = "Could not list devices: " + err.message;
+            }
+        }
+
+        btnRefreshDevices.addEventListener('click', () => populateOutputDevices(true));
+
+        deviceSelect.addEventListener('change', async (e) => {
+            selectedSinkId = e.target.value;
+            await applyOutputDevice();
+        });
+
+        async function applyOutputDevice() {
+            if (!audioContext || typeof audioContext.setSinkId !== 'function') return;
+            try {
+                await audioContext.setSinkId(selectedSinkId);
+                const label = deviceSelect.options[deviceSelect.selectedIndex]?.text || "System Default";
+                deviceStatus.innerText = `Active output: ${label}`;
+            } catch (err) {
+                showMessage("Output Error", "Could not switch audio device: " + err.message, true);
+            }
+        }
+
+        // Initial silent scan on load
+        populateOutputDevices(false);
+
+        // --- Waveshaper Curve for PPM Pulse Sharpener ---
+        function makeSharpenerCurve(amount) {
+            const k = amount * 0.8; // scaled drive
+            const n_samples = 44100;
+            const curve = new Float32Array(n_samples);
+            for (let i = 0; i < n_samples; ++i) {
+                const x = (i * 2) / n_samples - 1;
+                // Hyperbolic tangent soft-to-hard clipping to square up PPM pulses
+                curve[i] = Math.tanh(x * (1 + k * 0.15));
+            }
+            return curve;
+        }
+
         // Initialize Audio Node Graph
         function initAudio() {
             if (audioContext) return;
-            const AudioContext = window.AudioContext || window.webkitAudioContext;
-            audioContext = new AudioContext();
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            audioContext = new AudioContextClass();
 
-            // Create nodes
+            if (selectedSinkId && typeof audioContext.setSinkId === 'function') {
+                audioContext.setSinkId(selectedSinkId).catch(() => {});
+            }
+
+            // Core nodes
             splitter = audioContext.createChannelSplitter(2);
             merger = audioContext.createChannelMerger(2);
             storyGain = audioContext.createGain();
@@ -253,44 +419,79 @@
             phaseInverter = audioContext.createGain();
             analyser = audioContext.createAnalyser();
 
-            // Set up analyzer for oscilloscope
+            // BT Compression Shield nodes
+            storyLowpass = audioContext.createBiquadFilter();
+            storyLowpass.type = 'lowpass';
+            storyLowpass.frequency.value = 20000;
+
+            dataHighpass = audioContext.createBiquadFilter();
+            dataHighpass.type = 'highpass';
+            dataHighpass.frequency.value = 150;
+
+            dataLowpass = audioContext.createBiquadFilter();
+            dataLowpass.type = 'lowpass';
+            dataLowpass.frequency.value = 8000;
+
+            dataSharpener = audioContext.createWaveShaper();
+            dataSharpener.curve = makeSharpenerCurve(parseFloat(sliderSharpener.value));
+            dataSharpener.oversample = '4x';
+
+            dataLimiter = audioContext.createDynamicsCompressor();
+            dataLimiter.threshold.value = -1.0;
+            dataLimiter.knee.value = 0;
+            dataLimiter.ratio.value = 20;
+            dataLimiter.attack.value = 0.001;
+            dataLimiter.release.value = 0.05;
+
             analyser.fftSize = 2048;
             analyser.smoothingTimeConstant = 0;
 
-            // Route audio: Source -> Splitter
-            // Splitter 0 (Left/Story) -> storyGain -> Merger 0 (Left)
-            // Splitter 1 (Right/Data) -> dataGain -> phaseInverter -> Analyser -> Merger 1 (Right)
             updateRouting();
-
-            // Connect final output
             merger.connect(audioContext.destination);
 
             // Apply initial UI settings
             storyGain.gain.value = sliderStory.value / 100;
             dataGain.gain.value = sliderData.value / 100;
             phaseInverter.gain.value = chkPhase.checked ? -1 : 1;
+            storyLowpass.frequency.value = chkStoryCut.checked ? 7000 : 20000;
         }
 
         function updateRouting() {
             if (!splitter) return;
             
-            // Disconnect old routes
-            splitter.disconnect();
-            storyGain.disconnect();
-            dataGain.disconnect();
-            phaseInverter.disconnect();
-            analyser.disconnect();
+            // Disconnect all intermediate nodes safely
+            [splitter, storyGain, storyLowpass, dataGain, dataHighpass, dataLowpass, dataSharpener, dataLimiter, phaseInverter, analyser]
+                .forEach(node => { try { node.disconnect(); } catch(e) {} });
 
-            let storyInput = chkSwap.checked ? 1 : 0;
-            let dataInput = chkSwap.checked ? 0 : 1;
+            const storyInput = chkSwap.checked ? 1 : 0;
+            const dataInput = chkSwap.checked ? 0 : 1;
 
-            // Connect Story Channel
-            splitter.connect(storyGain, storyInput);
+            // --- Left / Story Chain ---
+            splitter.connect(storyLowpass, storyInput);
+            storyLowpass.connect(storyGain);
             storyGain.connect(merger, 0, 0);
 
-            // Connect Data Channel
+            // --- Right / Data Chain ---
+            let lastDataNode = dataGain;
             splitter.connect(dataGain, dataInput);
-            dataGain.connect(phaseInverter);
+
+            if (chkBandpass.checked) {
+                lastDataNode.connect(dataHighpass);
+                dataHighpass.connect(dataLowpass);
+                lastDataNode = dataLowpass;
+            }
+
+            if (chkSharpener.checked) {
+                lastDataNode.connect(dataSharpener);
+                lastDataNode = dataSharpener;
+            }
+
+            if (chkLimiter.checked) {
+                lastDataNode.connect(dataLimiter);
+                lastDataNode = dataLimiter;
+            }
+
+            lastDataNode.connect(phaseInverter);
             phaseInverter.connect(analyser);
             analyser.connect(merger, 0, 1);
         }
@@ -318,16 +519,15 @@
                     timeTotal.innerText = formatTime(buffer.duration);
                     seekSlider.max = buffer.duration;
                     
-                    // Enable UI
                     controlsDiv.classList.remove('opacity-50', 'pointer-events-none');
                     progressDiv.classList.remove('opacity-50', 'pointer-events-none');
-                    progressDiv.style.pointerEvents = 'auto'; // allow seeking
+                    progressDiv.style.pointerEvents = 'auto';
                     
                     pausedAt = 0;
                     updateProgress();
                     
-                    showMessage("Tape Loaded", "Audio successfully decoded and loaded. Turn iPhone volume to maximum before playing.", false);
-                }, function(err) {
+                    showMessage("Tape Loaded", "Audio decoded and ready. Set your device volume to maximum before playing.", false);
+                }, function() {
                     fileIcon.className = "fa-solid fa-triangle-exclamation text-2xl text-red-500 mb-2";
                     fileNameDisplay.innerText = "Error decoding file.";
                     showMessage("Error", "Could not decode audio file. Make sure it is a valid MP3 or WAV.", true);
@@ -342,18 +542,17 @@
             initAudio();
 
             if (isPlaying) {
-                // Pause
                 audioContext.suspend();
-                pausedAt += audioContext.currentTime - startedAt;
+                pausedAt = audioContext.currentTime - startedAt;
                 isPlaying = false;
                 btnPlay.innerHTML = '<i class="fa-solid fa-play text-xl ml-1"></i>';
                 btnPlay.classList.replace('bg-orange-500', 'bg-blue-600');
                 btnPlay.classList.replace('hover:bg-orange-400', 'hover:bg-blue-500');
             } else {
-                // Play
-                if (audioContext.state === 'suspended') {
+                if (audioContext.state === 'suspended' && sourceNode) {
                     audioContext.resume();
                 } else {
+                    if (audioContext.state === 'suspended') audioContext.resume();
                     playAudio(pausedAt);
                 }
                 isPlaying = true;
@@ -368,11 +567,8 @@
 
         btnLoop.addEventListener('click', () => {
             isLooping = !isLooping;
-            if (isLooping) {
-                btnLoop.classList.replace('bg-gray-700', 'bg-blue-600');
-            } else {
-                btnLoop.classList.replace('bg-blue-600', 'bg-gray-700');
-            }
+            btnLoop.classList.toggle('bg-blue-600', isLooping);
+            btnLoop.classList.toggle('bg-gray-700', !isLooping);
             if (sourceNode) sourceNode.loop = isLooping;
         });
 
@@ -380,7 +576,6 @@
             sourceNode = audioContext.createBufferSource();
             sourceNode.buffer = audioBuffer;
             sourceNode.loop = isLooping;
-            
             sourceNode.connect(splitter);
             
             startedAt = audioContext.currentTime - offset;
@@ -395,12 +590,13 @@
         function stopAudio() {
             if (sourceNode) {
                 sourceNode.onended = null;
-                sourceNode.stop();
+                try { sourceNode.stop(); } catch(e) {}
                 sourceNode.disconnect();
+                sourceNode = null;
             }
             isPlaying = false;
             pausedAt = 0;
-            if(audioContext) startedAt = audioContext.currentTime;
+            if (audioContext) startedAt = audioContext.currentTime;
             
             btnPlay.innerHTML = '<i class="fa-solid fa-play text-xl ml-1"></i>';
             btnPlay.classList.replace('bg-orange-500', 'bg-blue-600');
@@ -410,11 +606,10 @@
             timeCurrent.innerText = "00:00";
             cancelAnimationFrame(animationId);
             
-            // clear canvas
             canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
             canvasCtx.beginPath();
-            canvasCtx.moveTo(0, canvas.height/2);
-            canvasCtx.lineTo(canvas.width, canvas.height/2);
+            canvasCtx.moveTo(0, canvas.height / 2);
+            canvasCtx.lineTo(canvas.width, canvas.height / 2);
             canvasCtx.strokeStyle = "#333";
             canvasCtx.stroke();
         }
@@ -427,34 +622,36 @@
             pausedAt = seekTo;
         });
 
-        seekSlider.addEventListener('change', (e) => {
+        seekSlider.addEventListener('change', () => {
             if (!audioBuffer) return;
             if (isPlaying) {
+                const target = pausedAt;
                 stopAudio();
+                pausedAt = target;
                 playAudio(pausedAt);
                 isPlaying = true;
                 btnPlay.innerHTML = '<i class="fa-solid fa-pause text-xl"></i>';
                 btnPlay.classList.replace('bg-blue-600', 'bg-orange-500');
+                drawOscilloscope();
             }
         });
 
         // Time updates
         function updateProgress() {
-            if (isPlaying) {
+            if (isPlaying && audioBuffer) {
                 let current = audioContext.currentTime - startedAt;
                 if (current > audioBuffer.duration && !isLooping) current = audioBuffer.duration;
                 if (current > audioBuffer.duration && isLooping) {
                     current = current % audioBuffer.duration;
-                    startedAt = audioContext.currentTime - current; // reset start time for looping logic
+                    startedAt = audioContext.currentTime - current;
                 }
-                
                 seekSlider.value = current;
                 timeCurrent.innerText = formatTime(current);
             }
             requestAnimationFrame(updateProgress);
         }
 
-        // UI Listeners
+        // Mixer & Telemetry Listeners
         sliderStory.addEventListener('input', (e) => {
             valStory.innerText = e.target.value + "%";
             if (storyGain) storyGain.gain.value = e.target.value / 100;
@@ -469,8 +666,25 @@
             if (phaseInverter) phaseInverter.gain.value = e.target.checked ? -1 : 1;
         });
 
-        chkSwap.addEventListener('change', (e) => {
+        chkSwap.addEventListener('change', () => updateRouting());
+
+        // BT Compression Shield Listeners
+        chkSharpener.addEventListener('change', (e) => {
+            sharpenerBox.classList.toggle('opacity-50', !e.target.checked);
+            sharpenerBox.classList.toggle('pointer-events-none', !e.target.checked);
             updateRouting();
+        });
+
+        sliderSharpener.addEventListener('input', (e) => {
+            valSharpener.innerText = e.target.value + "%";
+            if (dataSharpener) dataSharpener.curve = makeSharpenerCurve(parseFloat(e.target.value));
+        });
+
+        chkBandpass.addEventListener('change', () => updateRouting());
+        chkLimiter.addEventListener('change', () => updateRouting());
+
+        chkStoryCut.addEventListener('change', (e) => {
+            if (storyLowpass) storyLowpass.frequency.value = e.target.checked ? 7000 : 20000;
         });
 
         // Utility: Format Seconds to MM:SS
@@ -494,7 +708,6 @@
             canvasCtx.fillStyle = 'rgb(18, 18, 18)';
             canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
 
-            // Draw center line
             canvasCtx.lineWidth = 1;
             canvasCtx.strokeStyle = '#333';
             canvasCtx.beginPath();
@@ -503,32 +716,28 @@
             canvasCtx.stroke();
 
             canvasCtx.lineWidth = 2;
-            canvasCtx.strokeStyle = 'rgb(104, 211, 145)'; // Tailwind green-400
+            canvasCtx.strokeStyle = 'rgb(104, 211, 145)';
             canvasCtx.beginPath();
 
-            const sliceWidth = canvas.width * 1.0 / bufferLength;
+            const sliceWidth = canvas.width / bufferLength;
             let x = 0;
 
             for (let i = 0; i < bufferLength; i++) {
-                const v = dataArray[i]; // -1.0 to 1.0
+                const v = dataArray[i];
                 const y = (v * (canvas.height / 2)) + (canvas.height / 2);
-
-                if (i === 0) {
-                    canvasCtx.moveTo(x, y);
-                } else {
-                    canvasCtx.lineTo(x, y);
-                }
+                if (i === 0) canvasCtx.moveTo(x, y);
+                else canvasCtx.lineTo(x, y);
                 x += sliceWidth;
             }
 
             canvasCtx.stroke();
         }
 
-        // Draw empty scope initially
+        // Initial empty scope
         resizeCanvas();
         canvasCtx.beginPath();
-        canvasCtx.moveTo(0, canvas.height/2);
-        canvasCtx.lineTo(canvas.width, canvas.height/2);
+        canvasCtx.moveTo(0, canvas.height / 2);
+        canvasCtx.lineTo(canvas.width, canvas.height / 2);
         canvasCtx.strokeStyle = "#333";
         canvasCtx.stroke();
     </script>
